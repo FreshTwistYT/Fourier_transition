@@ -1,7 +1,4 @@
 import numpy as np
-import time
-import matplotlib.pyplot as plt
-import tracemalloc
 
 
 class Integrator:
@@ -56,27 +53,32 @@ class Integrator:
             y_values = func(x_nodes)
             I += H * np.sum(cin * y_values) / Cn
         return I
+    
 
+    def Gauss_tensor(self, func, a, b, order, count):
+        nodes = np.array(self.nodes_Gauss[order - 1])  # (order,)
+        weights = np.array(self.weights_Gauss[order - 1])  # (order,)
 
-    def Gauss(self, func, a, b, order, count):
-        # Метод Гаусса 
-        # a, b - границы интегрирования
-        # count - число подынтервалов
-        # func - интегрируемая функция
-
-        nodes = np.array(self.nodes_Gauss[order - 1])
-        weights = np.array(self.weights_Gauss[order - 1])
         H = (b - a) / count
 
-        I = 0
+        # Сетка подотрезков
+        indices = np.arange(count)
+        block_beginnings = a + indices * H
+        block_ends = block_beginnings + H
+        block_centers = (block_beginnings + block_ends) / 2  # (count,)
 
-        for i in range(count):
-            block_beginning = a + i * H
-            block_end = block_beginning + H
+        # x_nodes имеет форму (count, order)
+        x_nodes = (H / 2) * nodes[np.newaxis, :] + block_centers[:, np.newaxis]
 
-            x_nodes = (H / 2) * nodes + (block_beginning + block_end) / 2
+        # Добавляем новую ось для частот, чтобы x_nodes стал (1, count, order)
+        x_nodes_3d = x_nodes[np.newaxis, :, :]
 
-            y_values = func(x_nodes)
-            I += (H / 2) * np.sum(weights * y_values)   
+        # Вызываем функцию. Она должна вернуть тензор формы (factor, count, order)
+        y_values = func(x_nodes_3d)
 
-        return I
+        # Умножаем на веса вдоль последней оси (order) и суммируем по осям интервалов и весов
+        # weights имеет форму (order,), при умножении на (factor, count, order) NumPy автоматически применит вещание
+        # Суммируем по осям 1 (count) и 2 (order)
+        I = (H / 2) * np.sum(y_values * weights, axis=(1, 2))
+
+        return I  # Возвращает массив размера (factor,)

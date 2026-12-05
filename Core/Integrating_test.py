@@ -27,7 +27,7 @@ for o in range(1,6):
         timeNC[o-1].append(fn-st)
 
         st = time.perf_counter()
-        IG = Integrator.Gauss(f, a, b, o, x)
+        IG = Integrator.Gauss_tensor(f, a, b, o, x)
         fn = time.perf_counter()
         errG[o-1].append(abs(int-IG))
         timeG[o-1].append(fn-st)

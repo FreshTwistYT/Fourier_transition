@@ -27,43 +27,35 @@ class Fourier:
         return (ws, spectrum)
 
     def discret(self, xs, ys, method="БПФ"):
-        """
-        Дискретное преобразование Фурье.
-        xs — массив значений аргумента (используется для вычисления частот),
-        ys — массив значений сигнала.
-        method: "ДПФ" или "БПФ".
-        Возвращает (частоты, спектр_мощности).
-        """
         N = len(ys)
         if N == 0:
             return np.array([]), np.array([])
 
-        # Определяем шаг дискретизации
         if N > 1:
             dt = (xs[-1] - xs[0]) / (N - 1)
         else:
             dt = 1.0
 
-        # Для БПФ длина сигнала должна быть степенью 2
         if method == "БПФ":
-            N_padded = 1
-            while N_padded < N:
-                N_padded *= 2
-            if N_padded != N:
-                ys_padded = np.zeros(N_padded, dtype=complex)
-                ys_padded[:N] = ys
-                ys = ys_padded
-                N = N_padded
-            spectrum_complex = self._fft(ys)
-        else:  # ДПФ
+            # Zero-padding: дополняем до 16384 точек для гладкого спектра
+            N_padded = 16384
+            if N_padded < N:
+                while N_padded < N:
+                    N_padded *= 2
+            
+            ys_padded = np.zeros(N_padded, dtype=float)
+            ys_padded[:N] = ys
+            
+            spectrum_complex = np.fft.rfft(ys_padded)
+            freqs = np.fft.rfftfreq(N_padded, d=dt)
+        else:
             spectrum_complex = self._dft(ys)
+            freqs = np.fft.fftfreq(N, d=dt)
+            half = N // 2 + 1
+            freqs = freqs[:half]
+            spectrum_complex = spectrum_complex[:half]
 
-        # Частоты
-        freqs = np.fft.fftfreq(N, d=dt)
-        # Берём только положительную часть спектра
-        half = N // 2
-        freqs = freqs[:half]
-        spectrum_power = np.abs(spectrum_complex[:half])**2
+        spectrum_power = np.abs(spectrum_complex)**2
 
         return freqs, spectrum_power
 

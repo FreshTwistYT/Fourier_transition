@@ -3,6 +3,7 @@ import sympy as sp
 from sympy.parsing.sympy_parser import parse_expr
 from Core.fourier import Fourier
 
+
 class Core:
     def __init__(self):
         self.t = sp.Symbol('t')

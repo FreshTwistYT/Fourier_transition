@@ -9,6 +9,7 @@ from matplotlib.figure import Figure
 import numpy as np
 import sounddevice as sd
 
+
 class View:
     def __init__(self, controller):
         self.controller = controller
@@ -110,56 +111,55 @@ class View:
         canvas.pack(pady=10)
 
         # === ПАРАМЕТРЫ СИСТЕМЫ КООРДИНАТ ===
-        axis_x = 50  # Начало координат по X (ось Y проходит здесь)
-        axis_y = canvas_height // 2  # Начало координат по Y (ось X проходит здесь, середина)
-        unit_y = 80  # Расстояние от 0 до +1 или -1 по Y (в пикселях)
-        unit_x = canvas_width - axis_x  # Вся длина по X = T (в пикселях)
+        axis_x = 50
+        axis_y = canvas_height // 2
+        unit_y = 80
+        unit_x = canvas_width - axis_x
 
         # === СЕТКА ===
-        # По Y: каждые 0.5 единицы (unit_y/2 = 40 пикселей)
         for i in range(0, canvas_height, unit_y // 2):
             color = 'lightgray' if i != axis_y else 'red'
             width = 1 if i != axis_y else 2
-            canvas.create_line(0, i, canvas_width, i, fill=color, width=width, dash=(2, 2) if i != axis_y else None)
+            canvas.create_line(0, i, canvas_width, i, fill=color, width=width,
+                               dash=(2, 2) if i != axis_y else None)
         
-        # По X: каждые 0.1T (unit_x/10 пикселей)
         for i in range(axis_x, canvas_width, unit_x // 10):
             color = 'lightgray' if i != axis_x else 'blue'
             width = 1 if i != axis_x else 2
-            canvas.create_line(i, 0, i, canvas_height, fill=color, width=width, dash=(2, 2) if i != axis_x else None)
+            canvas.create_line(i, 0, i, canvas_height, fill=color, width=width,
+                               dash=(2, 2) if i != axis_x else None)
 
         # === ОСИ ===
-        # Ось X (горизонтальная, красная) — проходит через y=0
         canvas.create_line(axis_x, axis_y, canvas_width, axis_y, fill='red', width=2)
-        canvas.create_text(canvas_width - 40, axis_y - 15, text="t (время)", fill='red', font=('Arial', 10, 'bold'))
+        canvas.create_text(canvas_width - 40, axis_y - 15, text="t (время)",
+                           fill='red', font=('Arial', 10, 'bold'))
         
-        # Ось Y (вертикальная, синяя) — проходит через x=0
         canvas.create_line(axis_x, 0, axis_x, canvas_height, fill='blue', width=2)
-        canvas.create_text(axis_x + 40, 15, text="f(t)", fill='blue', font=('Arial', 10, 'bold'))
+        canvas.create_text(axis_x + 40, 15, text="f(t)",
+                           fill='blue', font=('Arial', 10, 'bold'))
 
         # === МЕТКИ НА ОСИ Y ===
-        # +1, +0.5, 0, -0.5, -1
         y_labels = [(1.0, "+1"), (0.5, "+0.5"), (0.0, "0"), (-0.5, "-0.5"), (-1.0, "-1")]
         for value, label in y_labels:
             y_pos = axis_y - int(value * unit_y)
-            canvas.create_text(axis_x - 20, y_pos, text=label, fill='black', font=('Arial', 9))
-            # Маленькая чёрточка на оси
+            canvas.create_text(axis_x - 20, y_pos, text=label,
+                               fill='black', font=('Arial', 9))
             canvas.create_line(axis_x - 5, y_pos, axis_x + 5, y_pos, fill='black', width=1)
 
         # === МЕТКИ НА ОСИ X ===
-        # 0, 0.2T, 0.4T, 0.6T, 0.8T, 1.0T
-        x_labels = [(0.0, "0"), (0.2, "0.2T"), (0.4, "0.4T"), (0.6, "0.6T"), (0.8, "0.8T"), (1.0, "T")]
+        x_labels = [(0.0, "0"), (0.2, "0.2T"), (0.4, "0.4T"),
+                    (0.6, "0.6T"), (0.8, "0.8T"), (1.0, "T")]
         for value, label in x_labels:
             x_pos = axis_x + int(value * unit_x)
-            canvas.create_text(x_pos, axis_y + 20, text=label, fill='black', font=('Arial', 9))
-            # Маленькая чёрточка на оси
+            canvas.create_text(x_pos, axis_y + 20, text=label,
+                               fill='black', font=('Arial', 9))
             canvas.create_line(x_pos, axis_y - 5, x_pos, axis_y + 5, fill='black', width=1)
 
         points = []
 
         def draw(event):
             x, y = event.x, event.y
-            x = max(axis_x, min(x, canvas_width))  # Ограничиваем рисование справа от оси Y
+            x = max(axis_x, min(x, canvas_width))
             y = max(0, min(y, canvas_height))
             points.append((x, y))
             if len(points) > 1:
@@ -177,18 +177,14 @@ class View:
             pts = np.array(sorted(points, key=lambda p: p[0]))
             x_vals = np.linspace(axis_x, canvas_width, 2048)
             y_vals = np.interp(x_vals, pts[:, 0], pts[:, 1])
-            
-            # Нормализация: ось посередине = 0, верх = +1, низ = -1
             signal = (axis_y - y_vals) / unit_y
-            
-            # Вычитаем среднее (убираем DC-компоненту)
-            signal = signal - np.mean(signal)
-            
             callback(x_vals, signal)
 
-        tk.Button(dialog, text="Завершить рисование", command=finish).pack(pady=10)
-        tk.Label(dialog, text="Красная линия — ось времени (y=0). Синяя — ось значений (x=0).", fg='gray').pack()
-    
+        tk.Button(dialog, text="Завершить рисование",
+                  command=finish).pack(pady=10)
+        tk.Label(dialog, text="Красная линия — ось времени (y=0). Синяя — ось значений (x=0).",
+                 fg='gray').pack()
+
     def show_mic_window(self, callback):
         dialog = tk.Toplevel(self.root)
         dialog.title("Анализ микрофона в реальном времени")
@@ -199,7 +195,7 @@ class View:
         settings_frame.pack(pady=10, fill=tk.X, padx=20)
 
         tk.Label(settings_frame, text="Интервал обновления (мс):",
-                font=("Arial", 11)).pack(side=tk.LEFT, padx=5)
+                 font=("Arial", 11)).pack(side=tk.LEFT, padx=5)
         interval_var = tk.StringVar(value="250")
         interval_spin = tk.Spinbox(
             settings_frame, from_=100, to=2000, increment=50,
@@ -222,17 +218,14 @@ class View:
         ax.set_ylabel("Амплитуда")
         ax.grid(True, which='both', ls='--', alpha=0.5)
         
-        # Логарифмическая шкала по X, фиксированный диапазон 1-20000 Гц
         ax.set_xscale('log')
         ax.set_xlim(1, 20000)
-        # Красивые деления для логарифмической шкалы
         ax.set_xticks([10, 100, 1000, 10000])
         ax.set_xticklabels(['10', '100', '1k', '10k'])
 
         canvas = FigureCanvasTkAgg(fig, master=dialog)
         canvas.get_tk_widget().pack(fill=tk.BOTH, expand=True, padx=10)
 
-        from matplotlib.backends.backend_tkagg import NavigationToolbar2Tk
         toolbar = NavigationToolbar2Tk(canvas, dialog)
         toolbar.update()
         toolbar.pack(side=tk.BOTTOM, fill=tk.X)
@@ -264,7 +257,6 @@ class View:
             if not running[0]:
                 return
             
-            # Считываем актуальный интервал из поля ввода
             try:
                 update_interval_ms = int(interval_var.get())
                 update_interval_ms = max(100, min(2000, update_interval_ms))
@@ -272,12 +264,10 @@ class View:
                 update_interval_ms = 250
             
             chunk_size = int(fs * update_interval_ms / 1000)
-            # Округляем до степени 2 для быстрого FFT
             chunk_size_padded = 1
             while chunk_size_padded < chunk_size:
                 chunk_size_padded *= 2
 
-            # Берём последние chunk_size_padded сэмплов из кольцевого буфера
             start = (buffer_pos - chunk_size_padded) % buffer_size
             if start + chunk_size_padded <= buffer_size:
                 chunk = buffer[start:start + chunk_size_padded]
@@ -285,53 +275,71 @@ class View:
                 overflow = start + chunk_size_padded - buffer_size
                 chunk = np.concatenate([buffer[start:], buffer[:overflow]])
 
-            # Вычитаем среднее (убираем DC)
             chunk = chunk - np.mean(chunk)
-
-            # Применяем окно Ханна для уменьшения спектральных утечек
             window = np.hanning(len(chunk))
             chunk_windowed = chunk * window
 
-            # FFT
-            spectrum = np.abs(np.fft.rfft(chunk_windowed))
-            freqs = np.fft.rfftfreq(len(chunk_windowed), d=1.0 / fs)
+                # FFT с нормировкой
+            N = len(chunk_windowed)
+            spectrum_complex = np.fft.rfft(chunk_windowed)
+            spectrum = np.abs(spectrum_complex) / (N / 2)
+            freqs = np.fft.rfftfreq(N, d=1.0 / fs)
 
-            # Фильтруем частоты для отображения (1-20000 Гц)
+            # Проверка на тишину: если RMS очень маленький, обнуляем спектр
+            rms = np.sqrt(np.mean(chunk ** 2))
+            if rms < 0.001:  # порог тишины
+                spectrum = np.zeros_like(spectrum)
+            freqs = np.fft.rfftfreq(N, d=1.0 / fs)
+
+            # Фильтруем для отображения (1-20000 Гц)
             mask = (freqs >= 1) & (freqs <= 20000)
             freqs_plot = freqs[mask]
             spectrum_plot = spectrum[mask]
 
-            # Обновляем график
             ax.clear()
             ax.set_title("Спектр в реальном времени")
             ax.set_xlabel("Частота (Гц)")
-            ax.set_ylabel("Амплитуда")
+            ax.set_ylabel("Амплитуда |F(ω)|")
             ax.grid(True, which='both', ls='--', alpha=0.5)
             ax.set_xscale('log')
             ax.set_xlim(1, 20000)
             ax.set_xticks([10, 100, 1000, 10000])
             ax.set_xticklabels(['10', '100', '1k', '10k'])
+            
+            # ФИКСИРОВАННАЯ шкала по Y
+            #ax.set_ylim(0, 0.5)
 
             if len(freqs_plot) > 0:
                 ax.plot(freqs_plot, spectrum_plot, color='blue', linewidth=0.8)
 
-            # Доминантная частота (пропускаем 0 Гц и очень низкие)
+            # Детектор основного тона: 50-1000 Гц
+            pitch_mask = (freqs >= 50) & (freqs <= 1000)
+            if np.any(pitch_mask):
+                pitch_spectrum = spectrum.copy()
+                pitch_spectrum[~pitch_mask] = 0
+                pitch_idx = np.argmax(pitch_spectrum)
+                pitch_freq = freqs[pitch_idx]
+                ax.axvline(pitch_freq, color='green', linestyle='--', linewidth=1.5,
+                        label=f"Основной тон: {pitch_freq:.1f} Гц")
+                ax.legend(loc='upper right', fontsize=9)
+            else:
+                pitch_freq = None
+
+            # Доминантная частота: 20-20000 Гц
             if len(spectrum) > 1:
-                # Ищем максимум в диапазоне 20-20000 Гц
                 search_mask = (freqs >= 20) & (freqs <= 20000)
                 if np.any(search_mask):
                     search_spectrum = spectrum.copy()
                     search_spectrum[~search_mask] = 0
                     dominant_idx = np.argmax(search_spectrum)
                     dominant_freq = freqs[dominant_idx]
+                    pitch_text = f"{pitch_freq:.1f} Гц" if pitch_freq else "--"
                     freq_label.config(
-                        text=f"Доминантная частота: {dominant_freq:.1f} Гц"
+                        text=f"Основной тон: {pitch_text}  |  "
+                            f"Доминанта: {dominant_freq:.1f} Гц"
                     )
-                else:
-                    freq_label.config(text="Доминантная частота: -- Гц")
 
             canvas.draw()
-            # Планируем следующее обновление с актуальным интервалом
             dialog.after(update_interval_ms, update_spectrum)
 
         def start_stop():
@@ -349,7 +357,7 @@ class View:
                     stream[0].start()
                     running[0] = True
                     btn.config(text="⏹ Стоп")
-                    interval_spin.config(state='disabled')  # Блокируем изменение во время работы
+                    interval_spin.config(state='disabled')
                     update_spectrum()
                 except Exception as e:
                     messagebox.showerror("Ошибка микрофона", str(e))
@@ -359,7 +367,7 @@ class View:
                     stream[0].stop()
                     stream[0].close()
                 btn.config(text="▶ Старт")
-                interval_spin.config(state='normal')  # Разблокируем изменение
+                interval_spin.config(state='normal')
 
         btn = tk.Button(
             dialog, text="▶ Старт", command=start_stop,
@@ -386,7 +394,6 @@ class View:
         )
         if filepath:
             try:
-                # Пробуем разные разделители
                 data = None
                 for delimiter in [',', '\t', ' ', None]:
                     try:
@@ -400,12 +407,10 @@ class View:
                     raise ValueError("Не удалось прочитать файл")
                 
                 if data.ndim == 1:
-                    # Один столбец - только f(x), генерируем x автоматически
                     xs = np.arange(len(data))
                     ys = data
                 elif data.ndim == 2:
                     if data.shape[1] >= 2:
-                        # Два столбца: x и f(x)
                         xs = data[:, 0]
                         ys = data[:, 1]
                     else:
@@ -420,20 +425,21 @@ class View:
                 callback(None, None)
 
     def show_plot(self, title, x_data, y_data,
-                  x_label="Частота", y_label="|F(w)|^2", auto_xlim=True):
+                  x_label="Угловая частота ω (рад/с)",
+                  y_label="|F(ω)|²", auto_xlim=True):
         plot_window = tk.Toplevel(self.root)
         plot_window.title(title)
         plot_window.geometry("700x500")
 
         fig = Figure(figsize=(7, 5), dpi=100)
         ax = fig.add_subplot(111)
-        ax.plot(x_data, y_data, color='blue')
+        ax.plot(x_data, y_data, color='blue', linewidth=1.5)
         ax.set_title(title)
         ax.set_xlabel(x_label)
         ax.set_ylabel(y_label)
         ax.grid(True)
 
-        if auto_xlim and len(y_data) > 0:
+        if auto_xlim and len(y_data) > 0 and len(x_data) > 0:
             max_val = np.max(y_data)
             if max_val > 0:
                 threshold = max_val * 0.02
@@ -441,9 +447,10 @@ class View:
                 if len(above_threshold) > 0:
                     last_idx = above_threshold[-1]
                     x_max = x_data[last_idx]
-                    x_range = x_max - x_data[0]
-                    x_max_padded = x_max + x_range * 0.1
-                    ax.set_xlim(x_data[0], x_max_padded)
+                    x_min = x_data[0]
+                    x_range = x_max - x_min
+                    x_max_padded = x_max + x_range * 0.3
+                    ax.set_xlim(x_min, x_max_padded)
 
         canvas = FigureCanvasTkAgg(fig, master=plot_window)
         canvas.draw()

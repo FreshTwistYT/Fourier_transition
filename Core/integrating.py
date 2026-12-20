@@ -2,9 +2,7 @@ import numpy as np
 
 
 class Integrator:
-    
     def __init__(self):
-
         self.weights_NC = [
             [1, 1, 2],                
             [1, 4, 1, 6],        
@@ -12,7 +10,6 @@ class Integrator:
             [7, 32, 12, 32, 7, 90],      
             [19, 75, 50, 50, 75, 19, 288] 
         ]
-        # В __init__ добавляем относительные узлы для каждого порядка от 0 до 1:
         self.nodes_NC = [
             np.array([0.0, 1.0]),               
             np.array([0.0, 0.5, 1.0]),           
@@ -20,7 +17,6 @@ class Integrator:
             np.array([0.0, 0.25, 0.5, 0.75, 1.0]),
             np.array([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
         ]
-
 
         self.weights_Gauss = [
             [2.0],
@@ -41,10 +37,7 @@ class Integrator:
     def Newton_Cotes(self, func, a, b, order, count):
         cin = np.array(self.weights_NC[order-1][:order+1])
         Cn = self.weights_NC[order-1][-1]
-        
-        # Берем заранее созданный шаблон узлов
         nodes = self.nodes_NC[order - 1] 
-        
         H = (b - a) / count
         I = 0
         for i in range(count):
@@ -53,32 +46,20 @@ class Integrator:
             y_values = func(x_nodes)
             I += H * np.sum(cin * y_values) / Cn
         return I
-    
 
     def Gauss_tensor(self, func, a, b, order, count):
-        nodes = np.array(self.nodes_Gauss[order - 1])  # (order,)
-        weights = np.array(self.weights_Gauss[order - 1])  # (order,)
+        nodes = np.array(self.nodes_Gauss[order - 1])
+        weights = np.array(self.weights_Gauss[order - 1])
 
         H = (b - a) / count
-
-        # Сетка подотрезков
         indices = np.arange(count)
         block_beginnings = a + indices * H
         block_ends = block_beginnings + H
-        block_centers = (block_beginnings + block_ends) / 2  # (count,)
+        block_centers = (block_beginnings + block_ends) / 2
 
-        # x_nodes имеет форму (count, order)
         x_nodes = (H / 2) * nodes[np.newaxis, :] + block_centers[:, np.newaxis]
-
-        # Добавляем новую ось для частот, чтобы x_nodes стал (1, count, order)
         x_nodes_3d = x_nodes[np.newaxis, :, :]
-
-        # Вызываем функцию. Она должна вернуть тензор формы (factor, count, order)
         y_values = func(x_nodes_3d)
-
-        # Умножаем на веса вдоль последней оси (order) и суммируем по осям интервалов и весов
-        # weights имеет форму (order,), при умножении на (factor, count, order) NumPy автоматически применит вещание
-        # Суммируем по осям 1 (count) и 2 (order)
         I = (H / 2) * np.sum(y_values * weights, axis=(1, 2))
 
-        return I  # Возвращает массив размера (factor,)
+        return I

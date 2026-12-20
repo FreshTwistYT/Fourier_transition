@@ -1,5 +1,6 @@
 import numpy as np
 
+
 class Controller:
     def __init__(self):
         from Core.core import Core
@@ -23,8 +24,8 @@ class Controller:
                 self.view.show_plot(
                     "Спектр функции (аналитический метод)",
                     ws, spectrum,
-                    x_label="Частота w",
-                    y_label="|F(w)|^2"
+                    x_label="Угловая частота ω (рад/с)",
+                    y_label="|F(ω)|²"
                 )
             except Exception as e:
                 from tkinter import messagebox
@@ -35,21 +36,12 @@ class Controller:
     def on_file_click(self):
         def handle_data(xs, signal):
             if signal is not None:
-                # Вычисляем реальную частоту дискретизации из исходных данных
-                if len(xs) > 1:
-                    dt_original = (xs[-1] - xs[0]) / (len(xs) - 1)
-                    fs_original = 1.0 / dt_original
-                else:
-                    fs_original = 1000.0
-                
-                # Интерполяция для увеличения количества точек
-                from scipy.interpolate import interp1d
-                N_target = 4096
+                # Интерполяция до 8192 точек для гладкости
+                N_target = 8192
                 xs_fine = np.linspace(xs[0], xs[-1], N_target)
-                interp_func = interp1d(xs, signal, kind='cubic', fill_value='extrapolate')
-                signal_fine = interp_func(xs_fine)
+                signal_fine = np.interp(xs_fine, xs, signal)
                 
-                # Пересчитываем частоту дискретизации для интерполированного сигнала
+                # Частота дискретизации после интерполяции
                 dt_fine = (xs_fine[-1] - xs_fine[0]) / (len(xs_fine) - 1)
                 fs_fine = 1.0 / dt_fine
                 
@@ -59,11 +51,12 @@ class Controller:
                 self.view.show_plot(
                     "Спектр сигнала из файла (БПФ)",
                     freqs, spectrum,
-                    x_label="Частота",
+                    x_label="Угловая частота ω (рад/с)",
                     auto_xlim=True
                 )
 
         self.view.show_file_dialog(handle_data)
+
     def on_draw_click(self):
         def handle_signal(xs, signal):
             if signal is not None:
@@ -74,7 +67,7 @@ class Controller:
                     signal_centered, sample_rate=len(signal_centered), method="БПФ"
                 )
                 
-                # Нормализуем спектр для наглядности
+                # Нормализуем спектр
                 if len(spectrum) > 0:
                     max_val = np.max(spectrum)
                     if max_val > 0:
@@ -87,17 +80,16 @@ class Controller:
                 self.view.show_plot(
                     "Спектр нарисованной функции (БПФ)",
                     freqs, spectrum_norm,
-                    x_label="Частота",
-                    y_label="|F(w)|^2 (норм.)",
-                    auto_xlim=True  # Теперь автоподбор работает хорошо, т.к. точек много
+                    x_label="Угловая частота ω (рад/с)",
+                    y_label="|F(ω)|² (норм.)",
+                    auto_xlim=True
                 )
 
         self.view.show_drawing_window(handle_signal)
 
     def on_mic_click(self):
         def handle_audio(xs, signal):
-            # Этот коллбек не используется в реальном времени, 
-            # так как микрофон обрабатывается внутри View
+            # Обработка микрофона происходит внутри View
             pass
 
         self.view.show_mic_window(handle_audio)
